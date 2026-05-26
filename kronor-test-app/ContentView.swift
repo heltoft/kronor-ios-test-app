@@ -24,14 +24,36 @@ enum PaymentMethod: String, Identifiable {
 }
 
 struct ContentView: View {
-    
-    @State var resultText = "Touch button to see result"
 
     @State var sessionToken: String?
-
     @State var payment: String?
-    
     @State var paymentMethod = PaymentMethod.unselected
+
+    private var configuration: ComponentConfiguration? {
+        guard let sessionToken else {
+            return nil
+        }
+
+        return .init(
+            env: .sandbox,
+            sessionToken: sessionToken,
+            returnURL: URL(string: "io.kronortest://dummy")!
+        )
+    }
+
+    private var paymentResultHandler: PaymentResultHandler {
+        { result in
+            switch result {
+            case .success(let paymentId):
+                self.sessionToken = nil
+                self.paymentMethod = .unselected
+                payment = paymentId
+            case .failure(let error):
+                self.sessionToken = nil
+                payment = "failed: \(error)"
+            }
+        }
+    }
 
     var body: some View {
         VStack {
@@ -62,131 +84,51 @@ struct ContentView: View {
                 })
             }
 
-            if let sessionToken {
+            if let configuration {
                 switch paymentMethod {
                 case .unselected:
                     Text("select method to continue")
                         .padding(.vertical)
                 case .swish:
                     SwishComponent(
-                        env: .sandbox,
-                        sessionToken: sessionToken,
-                        returnURL: URL(string: "io.kronortest://")!,
-                        onPaymentFailure: {reason in 
-                            self.sessionToken = nil
-                            payment = "failed: \(reason)"
-                        },
-                        onPaymentSuccess: {paymentId in
-                            self.sessionToken = nil
-                            self.paymentMethod = .unselected
-                            payment = paymentId
-                        }
+                        configuration: configuration,
+                        paymentResultHandler: paymentResultHandler
                     )
                 case .mobilepay:
                     MobilePayComponent(
-                        env: .sandbox,
-                        sessionToken: sessionToken,
-                        returnURL: URL(string: "io.kronortest://dummy")!,
-                        onPaymentFailure: {reason in 
-                            self.sessionToken = nil
-                            self.paymentMethod = .unselected
-                            payment = "failed \(reason)"
-                        },
-                        onPaymentSuccess: {paymentId in
-                            self.sessionToken = nil
-                            payment = paymentId
-                        }
+                        configuration: configuration,
+                        paymentResultHandler: paymentResultHandler
                     )
                 case .creditcard:
                     CreditCardComponent(
-                        env: .sandbox,
-                        sessionToken: sessionToken,
-                        returnURL: URL(string: "io.kronortest://dummy")!,
-                        onPaymentFailure: {reason in 
-                            self.sessionToken = nil
-                            self.paymentMethod = .unselected
-                            payment = "failed \(reason)"
-                        },
-                        onPaymentSuccess: {paymentId in
-                            self.sessionToken = nil
-                            payment = paymentId
-                        }
+                        configuration: configuration,
+                        paymentResultHandler: paymentResultHandler
                     )
                 case .paypal:
                     PayPalComponent(
-                        env: .sandbox,
-                        sessionToken: sessionToken,
-                        returnURL: URL(string: "io.kronortest://dummy")!,
-                        onPaymentFailure: {reason in 
-                            self.sessionToken = nil
-                            self.paymentMethod = .unselected
-                            payment = "failed \(reason)"
-                        },
-                        onPaymentSuccess: {paymentId in
-                            self.sessionToken = nil
-                            payment = paymentId
-                        }
+                        configuration: configuration,
+                        paymentResultHandler: paymentResultHandler
                     )
                 case .vipps:
                     VippsComponent(
-                        env: .production,
-                        sessionToken: sessionToken,
-                        returnURL: URL(string: "io.kronortest://dummy")!,
-                        onPaymentFailure: {reason in 
-                            self.sessionToken = nil
-                            self.paymentMethod = .unselected
-                            payment = "failed \(reason)"
-                        },
-                        onPaymentSuccess: {paymentId in
-                            self.sessionToken = nil
-                            payment = paymentId
-                        }
+                        configuration: configuration,
+                        paymentResultHandler: paymentResultHandler
                     )
                 case .bankTransfer:
                     TrustlyComponent(
-                        env: .sandbox,
-                        sessionToken: sessionToken,
-                        returnURL: URL(string: "io.kronortest://dummy")!,
-                        onPaymentFailure: {reason in
-                            self.sessionToken = nil
-                            self.paymentMethod = .unselected
-                            payment = "failed \(reason)"
-                        },
-                        onPaymentSuccess: {paymentId in
-                            self.sessionToken = nil
-                            payment = paymentId
-                        }
+                        configuration: configuration,
+                        paymentResultHandler: paymentResultHandler
                     )
                 case .p24:
                     P24Component(
-                        env: .sandbox,
-                        sessionToken: sessionToken,
-                        returnURL: URL(string: "io.kronortest://dummy")!,
-                        onPaymentFailure: {reason in
-                            //self.sessionToken = nil
-                            self.paymentMethod = .unselected
-                            payment = "failed \(reason)"
-                        },
-                        onPaymentSuccess: {paymentId in
-                            self.sessionToken = nil
-                            payment = paymentId
-                        }
+                        configuration: configuration,
+                        paymentResultHandler: paymentResultHandler
                     )
                 case .fallback:
                     FallbackComponent(
-                        env: .sandbox,
-                        sessionToken: sessionToken,
+                        configuration: configuration,
                         paymentMethodName: "swish",
-                        returnURL: URL(string: "io.kronortest://dummy")!,
-                        onPaymentFailure: {reason in 
-                            self.sessionToken = nil
-                            self.paymentMethod = .unselected
-                            payment = "failed \(reason)"
-                        },
-                        onPaymentSuccess: {paymentId in
-                            self.sessionToken = nil
-                            payment = paymentId
-                        }
+                        paymentResultHandler: paymentResultHandler
                     )
                 }
             }

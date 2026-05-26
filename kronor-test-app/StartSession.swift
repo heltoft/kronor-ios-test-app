@@ -11,9 +11,15 @@ import KronorMerchant
 struct StartSession: View {
     @Binding var sessionToken : String?
     @State var errorText :String?
-    @State var rawAmount = ""
+    @State var amount: Int?
     @State var country =  KronorMerchant.Country.dk
     @State var currency = KronorMerchant.SupportedCurrencyEnum.dkk
+
+    private static let formatter: NumberFormatter = {
+        let formatter = NumberFormatter()
+        formatter.numberStyle = .decimal
+        return formatter
+    }()
 
     var callback: () -> ()
     
@@ -27,7 +33,7 @@ struct StartSession: View {
             
             HStack {
                 Label("Amount (minor units)", systemImage: "dollarsign.circle")
-                TextField("e.g. 100 for 1 DKK", text: $rawAmount)
+                TextField("e.g. 100 for 1 DKK", value: $amount, formatter: Self.formatter)
                     .frame(width: 100.0)
                     .keyboardType(.numberPad)
             }
@@ -63,7 +69,7 @@ struct StartSession: View {
             
             
             Button(action: {
-                if let amount = Int(rawAmount) {
+                if let amount {
                     Task {
                         do {
                             let result = try await createPaymentSession(amount: amount, currency: currency, country: country)
