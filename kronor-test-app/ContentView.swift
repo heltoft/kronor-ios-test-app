@@ -42,7 +42,7 @@ struct ContentView: View {
     }
 
     private var paymentResultHandler: PaymentResultHandler {
-        { result in
+        { @MainActor result in
             switch result {
             case .success(let paymentId):
                 self.sessionToken = nil
@@ -147,5 +147,5 @@ struct ContentView_Previews: PreviewProvider {
 
 struct APIError: Error {
     var errors : [GraphQLError]
-    var extensions : [String : AnyHashable]
+    var extensions : [String: any Hashable & Sendable]
 }

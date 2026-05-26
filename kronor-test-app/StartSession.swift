@@ -9,10 +9,10 @@ import SwiftUI
 import KronorMerchant
 
 struct StartSession: View {
-    @Binding var sessionToken : String?
-    @State var errorText :String?
-    @State var amount: Int?
-    @State var country =  KronorMerchant.Country.dk
+    @Binding var sessionToken: String?
+    @State var errorText: String?
+    @State var amount: Int32?
+    @State var country = KronorMerchant.Country.dk
     @State var currency = KronorMerchant.SupportedCurrencyEnum.dkk
 
     private static let formatter: NumberFormatter = {
@@ -108,7 +108,7 @@ struct StartSession_Previews: PreviewProvider {
     }
 }
 
-func createPaymentSession(amount: Int, currency: KronorMerchant.SupportedCurrencyEnum, country: KronorMerchant.Country) async throws -> Result<String, APIError> {
+func createPaymentSession(amount: Int32, currency: KronorMerchant.SupportedCurrencyEnum, country: KronorMerchant.Country) async throws -> Result<String, APIError> {
     let expiry = Calendar.current.date(byAdding: .hour, value: 23, to: Date())!
     let idempotency = UUID().uuidString
     
@@ -136,7 +136,7 @@ func createPaymentSession(amount: Int, currency: KronorMerchant.SupportedCurrenc
                 email: "longemail@longerdomain.com",
                 firstName: "hello",
                 lastName: "world",
-                phoneNumber: "+46740555111",
+                phoneNumber: "+4554367531",
                 postalCode: "2300",
                 streetAddress: "Peter Bangs Vej 23"
             ))
@@ -150,23 +150,16 @@ func createPaymentSession(amount: Int, currency: KronorMerchant.SupportedCurrenc
         message: "test payment"
     )
 
-    return try await withCheckedThrowingContinuation {continuation in
-        let client = makeGraphQLClientForTestMerchant()
-        client.perform(mutation: KronorMerchant.NewPaymentSessionMutation(payment: input)) {data in
-            switch data {
-            case .failure(let error):
-                continuation.resume(throwing: error)
-            case .success(let result):
-                if let data = result.data {
-                    continuation.resume(returning: .success(data.newPaymentSession.token))
-                } else {
-                    continuation.resume(returning: .failure(
-                        APIError(
-                            errors: result.errors ?? [], extensions: result.extensions ?? [:])
-                        )
-                    )
-                }
-            }
-        }
+    let client = makeGraphQLClientForTestMerchant()
+    let result = try await client.perform(mutation: KronorMerchant.NewPaymentSessionMutation(payment: input))
+    return if let data = result.data {
+        .success(data.newPaymentSession.token)
+    } else {
+        .failure(
+            APIError(
+                errors: result.errors ?? [],
+                extensions: result.extensions ?? [:]
+            )
+        )
     }
 }

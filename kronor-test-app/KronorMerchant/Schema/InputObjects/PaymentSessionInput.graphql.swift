@@ -1,20 +1,20 @@
 // @generated
 // This file was automatically generated and should not be edited.
 
-import ApolloAPI
+@_spi(Internal) @_spi(Unsafe) import ApolloAPI
 
 public extension KronorMerchant {
   /// Arguments for creating a new payment session.
-  struct PaymentSessionInput: InputObject {
-    public private(set) var __data: InputDict
+  nonisolated struct PaymentSessionInput: InputObject {
+    @_spi(Unsafe) public private(set) var __data: InputDict
 
-    public init(_ data: InputDict) {
+    @_spi(Unsafe) public init(_ data: InputDict) {
       __data = data
     }
 
     public init(
       additionalData: GraphQLNullable<PaymentSessionAdditionalData> = nil,
-      amount: Int,
+      amount: Int32,
       country: GraphQLNullable<GraphQLEnum<Country>> = nil,
       currency: GraphQLNullable<GraphQLEnum<SupportedCurrencyEnum>> = nil,
       expiresAt: String,
@@ -42,7 +42,7 @@ public extension KronorMerchant {
 
     /// The amount the customer pays in minor units.
     /// So 100,56 kr would be 10056
-    public var amount: Int {
+    public var amount: Int32 {
       get { __data["amount"] }
       set { __data["amount"] = newValue }
     }
